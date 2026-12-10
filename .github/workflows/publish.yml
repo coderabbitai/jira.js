@@ -15,6 +15,9 @@ permissions:
 jobs:
   build-and-test:
     name: 🏗️ Build and Test
+    # Allow only release tags and require an independent reviewer to verify the
+    # tagged commit before releasing the Jira environment secrets.
+    environment: jira-release-integration
     runs-on: ubuntu-latest
     steps:
       - name: 🔄 Checkout repository
@@ -47,11 +50,13 @@ jobs:
         run: pnpm run test:unit
 
       - name: 🧩 Run integration tests
-        run: pnpm run test:integration
+        run: |
+          : "${HOST:?Missing Jira integration host}" "${EMAIL:?Missing Jira integration email}" "${API_TOKEN:?Missing Jira integration token}"
+          pnpm run test:integration
         env:
-          HOST: ${{ secrets.HOST }}
-          EMAIL: ${{ secrets.EMAIL }}
-          API_TOKEN: ${{ secrets.API_TOKEN }}
+          HOST: ${{ secrets.JIRA_INTEGRATION_HOST }}
+          EMAIL: ${{ secrets.JIRA_INTEGRATION_EMAIL }}
+          API_TOKEN: ${{ secrets.JIRA_INTEGRATION_API_TOKEN }}
 
   publish-package:
     name: 🚀 Publish Package
