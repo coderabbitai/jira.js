@@ -85,6 +85,10 @@ jobs:
 
   test_integration:
     name: 🧩 Integration Tests
+    if: github.ref == 'refs/heads/main' && github.ref_protected
+    # Allow only the main branch in this environment. Keep Jira credentials in
+    # environment secrets only; remove the legacy repository or organization secrets.
+    environment: jira-integration
     needs:
       - lint
       - test_unit
@@ -106,11 +110,11 @@ jobs:
           version: ${{ env.PNPM_VERSION }}
       - name: 📌 Installing dependencies
         run: pnpm install --frozen-lockfile
-      - name: 📝 Creating `.env` file
-        run: |
-          touch .env
-          echo HOST=${{ secrets.HOST }} >> .env
-          echo EMAIL=${{ secrets.EMAIL }} >> .env
-          echo API_TOKEN=${{ secrets.API_TOKEN }} >> .env
       - name: 🚀 Running integration tests
-        run: pnpm run test:integration
+        run: |
+          : "${HOST:?Missing Jira integration host}" "${EMAIL:?Missing Jira integration email}" "${API_TOKEN:?Missing Jira integration token}"
+          pnpm run test:integration
+        env:
+          HOST: ${{ secrets.JIRA_INTEGRATION_HOST }}
+          EMAIL: ${{ secrets.JIRA_INTEGRATION_EMAIL }}
+          API_TOKEN: ${{ secrets.JIRA_INTEGRATION_API_TOKEN }}
